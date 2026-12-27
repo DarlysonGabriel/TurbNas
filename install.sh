@@ -51,40 +51,43 @@ ok "Armazenamento compartilhado disponível."
 
 step "2/6" "Preparando o Termux"
 pkg update -y
-pkg install -y wget tar python coreutils
-for cmd in wget tar python sha256sum; do command -v "$cmd" >/dev/null 2>&1 || die "Falha ao instalar a dependência $cmd."; done
+pkg install -y wget tar python coreutils golang
+for cmd in wget tar python sha256sum go; do command -v "$cmd" >/dev/null 2>&1 || die "Falha ao instalar a dependência $cmd."; done
 ok "Dependências instaladas."
 
-step "3/6" "Detectando o dispositivo"
-arch="$(uname -m)"
-case "$arch" in
-  aarch64) asset="linux-arm64-filebrowser.tar.gz"; sha="c55b3450b6ac07ef73b5b49f0b2955a8e755100b71af1df73f9e5d25b12fd27a" ;;
-  x86_64) asset="linux-amd64-filebrowser.tar.gz"; sha="b14db2bb8033caa3f80205eb6578b2ed0744ebd9e716b790bc4a9703ce909e88" ;;
-  i386|i486|i586|i686|x86) asset="linux-386-filebrowser.tar.gz"; sha="3c9202ef93e7176f82e67aff4859a82344f44527b95079b8c4df931e95306340" ;;
-  armv7l|armv7*) asset="linux-armv7-filebrowser.tar.gz"; sha="dee508c90f30434cb7cce0cac5359dece2e938792bbcaff03cbccb7f8e37bd8c" ;;
-  armv6l|armv6*) asset="linux-armv6-filebrowser.tar.gz"; sha="2c43e09c0688e9eee76cce0482cc6f0c72f33ff455b38e80f9fc1c2df9b7ba36" ;;
-  armv5*|arm) asset="linux-armv5-filebrowser.tar.gz"; sha="ba9b4121fb9961645135c815b953eb94061628762b9f532e3f6743acaa62c685" ;;
-  *) die "Arquitetura não suportada: $arch" ;;
+step "3/6" "Detectando o ambiente Android"
+goos="$(go env GOOS)"
+goarch="$(go env GOARCH)"
+[[ "$goos" == "android" ]] || die "O Go deste ambiente não está configurado para Android (GOOS=$goos)."
+case "$goarch" in
+  arm64|arm) ;;
+  *) die "Arquitetura Android não suportada pelo File Browser: $goarch" ;;
 esac
-info "Arquitetura: $arch"
-info "Pacote: $asset"
+info "Sistema: $goos"
+info "Arquitetura: $goarch"
+info "O binário será compilado para Android, não para Linux."
 
-step "4/6" "Instalando o mecanismo de arquivos"
+step "4/6" "Compilando o mecanismo de arquivos"
 WORK="$(mktemp -d "$PREFIX/tmp/turbnas.XXXXXX")"
-archive="$WORK/$asset"
-info "Baixando File Browser v$FB_VERSION."
-wget --show-progress -O "$archive" "$RELEASE/$asset"
-printf '%s  %s\n' "$sha" "$archive" | sha256sum -c - >/dev/null || die "SHA-256 inválido. Download cancelado."
-tar -xzf "$archive" -C "$WORK" filebrowser
-[[ -x "$WORK/filebrowser" ]] || die "Executável ausente no pacote."
+mkdir -p "$WORK/bin"
+info "Compilando File Browser v$FB_VERSION para Android."
+(
+  export GOBIN="$WORK/bin"
+  export GOMAXPROCS=2
+  export GOFLAGS="-p=2"
+  export GOTOOLCHAIN=auto
+  go install "github.com/filebrowser/filebrowser/v2@v$FB_VERSION"
+)
+[[ -x "$WORK/bin/filebrowser" ]] || die "A compilação não gerou o executável File Browser."
 mkdir -p "$PREFIX/bin" "$APP_HOME" "$BRANDING/img"
 if command -v turbnas >/dev/null 2>&1; then turbnas stop >/dev/null 2>&1 || true; fi
-install -m 755 "$WORK/filebrowser" "$PREFIX/bin/filebrowser.new"
+install -m 755 "$WORK/bin/filebrowser" "$PREFIX/bin/filebrowser.new"
 mv -f "$PREFIX/bin/filebrowser.new" "$PREFIX/bin/filebrowser"
 install -m 755 "$SCRIPT_DIR/turbnas" "$PREFIX/bin/turbnas"
 install -m 644 "$SCRIPT_DIR/branding/custom.css" "$BRANDING/custom.css"
 install -m 644 "$SCRIPT_DIR/branding/img/logo.svg" "$BRANDING/img/logo.svg"
-ok "File Browser verificado e instalado."
+"$PREFIX/bin/filebrowser" version >/dev/null 2>&1 || die "O executável compilado não iniciou corretamente no Android."
+ok "File Browser compilado e instalado para Android."
 
 step "5/6" "Configurando seu espaço"
 [[ -s "$DB" ]] || filebrowser -d "$DB" config init
