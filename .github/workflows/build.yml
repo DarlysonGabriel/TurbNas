@@ -52,6 +52,10 @@ jobs:
           test -f "$source_dir/frontend/package.json"
           test -f "$source_dir/frontend/assets.go"
 
+      - name: Apply TurbNas dashboard overlay
+        shell: bash
+        run: python patches/apply.py "$RUNNER_TEMP/filebrowser-src"
+
       - name: Build frontend
         working-directory: ${{ runner.temp }}/filebrowser-src/frontend
         shell: bash
