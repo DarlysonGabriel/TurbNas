@@ -89,7 +89,7 @@ info "Instalando as dependências JavaScript (isso pode levar alguns minutos)."
   pnpm run build
 )
 [[ -s "$WORK/source/frontend/dist/index.html" ]] || die "A compilação do frontend não gerou frontend/dist/index.html."
-find "$WORK/source/frontend/dist" -type f -print -quit | grep -q . || die "A pasta frontend/dist está vazia."
+[[ -n "$(find "$WORK/source/frontend/dist" -type f -print -quit)" ]] || die "A pasta frontend/dist está vazia."
 ok "Interface web compilada."
 
 info "Compilando File Browser v$FB_VERSION para Android ($goarch)."
