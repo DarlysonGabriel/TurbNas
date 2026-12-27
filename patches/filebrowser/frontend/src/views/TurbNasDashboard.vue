@@ -172,7 +172,7 @@
                 <td>
                   <div class="tnas-transfer-progress">
                     <div class="tnas-progress"><span :style="{ width: transferPercent(transfer) + '%' }"></span></div>
-                    <small>{{ formatBytes(transfer.bytes) }}<template v-if="transfer.totalBytes > 0"> / {{ formatBytes(transfer.totalBytes) }}</template></small>
+                    <small>{{ formatBytes(transfer.bytes) }}<template v-if="transfer.totalBytes > 0"> / {{ formatBytes(transfer.totalBytes) }}</template> · {{ formatRate(transferSpeed(transfer)) }}</small>
                   </div>
                 </td>
                 <td><span class="tnas-transfer-state" :class="transfer.status">{{ transferStatus(transfer.status) }}</span></td>
@@ -309,6 +309,10 @@ function relativeTime(value: string): string {
 function transferPercent(transfer: Transfer): number {
   if (transfer.totalBytes <= 0) return transfer.status === "completed" ? 100 : 0;
   return Math.min(100, Math.max(0, (transfer.bytes / transfer.totalBytes) * 100));
+}
+function transferSpeed(transfer: Transfer): number {
+  const elapsed = Math.max(1, (Date.now() - new Date(transfer.startedAt).getTime()) / 1000);
+  return transfer.bytes / elapsed;
 }
 function transferStatus(status: string): string {
   if (status === "running") return "Em andamento";
