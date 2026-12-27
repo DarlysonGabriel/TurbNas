@@ -9,30 +9,55 @@
 
 ## Sobre o projeto
 
-O **TurbNas** é um fork de [gio-yaml/android-nas](https://github.com/gio-yaml/android-nas), criado originalmente por [gio-yaml](https://github.com/gio-yaml). Este repositório mantém a proposta e os créditos do projeto original, mas desenvolve adaptações próprias, incluindo um novo instalador, identidade visual inspirada no Finder do macOS e ferramentas para gerenciar o servidor.
+O **TurbNas** é um fork de [gio-yaml/android-nas](https://github.com/gio-yaml/android-nas), criado originalmente por [gio-yaml](https://github.com/gio-yaml). Ele mantém a ideia central do projeto original — transformar um celular Android em um servidor de arquivos acessível pela rede — e desenvolve uma experiência própria de instalação, interface e gerenciamento.
+
+A interface e o mecanismo de gerenciamento de arquivos são fornecidos pelo [File Browser](https://github.com/filebrowser/filebrowser). O TurbNas compila e configura essa ferramenta para o ambiente Android/Termux e aplica uma identidade visual própria usando o sistema de personalização do File Browser. Este projeto não é um fork do código-fonte do File Browser.
 
 **Desenvolvimento com auxílio de IA:** as adaptações deste fork foram feitas por Darlyson Gabriel com auxílio de inteligência artificial generativa (ChatGPT). A IA foi utilizada como ferramenta de apoio no planejamento, escrita, revisão e documentação das mudanças. O projeto original e sua autoria continuam sendo reconhecidos; o uso de IA não altera a origem do código-base.
 
-A interface de arquivos é fornecida pelo [File Browser](https://github.com/filebrowser/filebrowser). O TurbNas instala o binário, configura o armazenamento compartilhado do Android e aplica um tema por meio do sistema oficial de personalização do File Browser. Este projeto não é um fork do código-fonte do File Browser.
+## Por que este fork foi criado?
+
+A motivação principal foi a interface do projeto original. Ela cumpria sua função, mas pareceu simples demais para a experiência que eu gostaria de construir. A ideia foi aproveitar a base funcional criada por gio-yaml e experimentar uma versão mais moderna, personalizada e com mais recursos de gerenciamento.
+
+Em vez de apenas instalar e executar o servidor, o TurbNas busca oferecer uma experiência mais completa: uma interface web inspirada no Finder do macOS, uma identidade visual própria, um instalador mais organizado e comandos personalizados para controlar o servidor sem precisar encerrar o processo manualmente no terminal.
+
+O objetivo não é desmerecer ou substituir o projeto original. O fork existe para explorar melhorias e funcionalidades que vão além da proposta mais minimalista da implementação de origem, mantendo os créditos e reconhecendo o trabalho que tornou esta adaptação possível.
+
+## Comparação com o projeto original
+
+| Área | gio-yaml/android-nas (original) | TurbNas (este fork) |
+| --- | --- | --- |
+| **Objetivo** | Transformar um Android com Termux em um servidor de arquivos pela rede. | Mantém o mesmo objetivo e amplia a experiência de uso e gerenciamento. |
+| **Instalação** | Script direto, com etapas simples e mensagens no terminal. | Instalador com identidade visual no terminal, etapas numeradas, validações e mensagens de erro. |
+| **Mecanismo de arquivos** | Instala o File Browser usando um binário Linux pré-compilado. | Compila o File Browser v2.63.23 para Android usando o Go, evitando instalar por engano um executável Linux incompatível com o Android. |
+| **Interface web** | Interface padrão do File Browser. | Tema próprio inspirado no Finder do macOS, com logotipo, cores e visualização em grade como padrão. |
+| **Idioma e apresentação** | Configuração mais próxima dos padrões do File Browser. | Configura português, nome TurbNas, cor de destaque e identidade visual própria. |
+| **Controle do servidor** | O instalador inicia o servidor em primeiro plano; `Ctrl+C` encerra o processo. | Comando `turbnas` para iniciar, parar, reiniciar, consultar estado, exibir endereço e acompanhar logs. |
+| **Execução** | O processo fica vinculado à sessão do terminal que executou o instalador. | O servidor pode ser iniciado em segundo plano e controlado separadamente pelo terminal. |
+| **Organização dos dados** | Banco de dados em `~/.filebrowser/`. | Banco, PID, porta, logs e arquivos de personalização organizados em `~/.turbnas/`. |
+
+O núcleo da solução continua sendo o File Browser. A diferença é a camada construída ao redor dele: instalação adaptada ao Android, personalização visual e ferramentas próprias para administrar o serviço.
 
 ## Recursos
 
-- Instalação guiada no terminal, com etapas e mensagens de estado.
+- Instalação guiada no terminal, com etapas, validações e mensagens de estado.
+- Compilação do File Browser para Android, evitando incompatibilidade entre binários Linux e o ambiente do Termux.
 - Interface web inspirada no Finder, com barra superior, painel lateral e cartões de arquivos.
 - Visualização em grade por padrão e suporte à visualização em lista.
-- Ícone e nome próprios para a instância.
-- Detecção de arquitetura e seleção automática do binário.
-- Verificação SHA-256 antes da instalação.
-- Conta administrativa com senha de no mínimo 12 caracteres.
-- Escolha de porta e detecção do endereço IP local.
-- Comandos para iniciar, parar, reiniciar, consultar estado e acompanhar logs.
-- Acesso ao armazenamento compartilhado em /storage/emulated/0.
+- Identidade visual própria, com nome, logotipo e cor de destaque.
+- Configuração automática de português e do armazenamento compartilhado do Android.
+- Criação ou atualização de uma conta administrativa com senha de no mínimo 12 caracteres.
+- Escolha de porta, verificação de disponibilidade e detecção do endereço IP local.
+- Gerenciamento do servidor em segundo plano por meio do comando `turbnas`.
+- Registros de execução disponíveis por comando.
 
 ## Pré-requisitos
 
 - Dispositivo Android com [Termux](https://f-droid.org/packages/com.termux/) instalado e atualizado.
 - Wi-Fi para acessar o servidor a partir de outros dispositivos.
-- Espaço livre para baixar o File Browser e armazenar arquivos.
+- Espaço livre para instalar o Go, baixar as dependências e compilar o File Browser.
+
+O instalador instala automaticamente as dependências necessárias, incluindo Go, Python, Wget, Tar e Coreutils. A compilação inicial pode levar alguns minutos e utilizar mais memória e armazenamento do que uma instalação baseada em um binário já pronto.
 
 Não é necessário root, depuração USB ou conectar o celular a um computador.
 
@@ -46,46 +71,53 @@ No Termux, execute:
     cd TurbNas
     bash install.sh
 
-O instalador solicitará acesso ao armazenamento, instalará as dependências, detectará a arquitetura, verificará o download, configurará a conta administrativa e perguntará qual porta utilizar.
+O instalador solicitará acesso ao armazenamento, instalará as dependências, verificará a arquitetura Android, compilará o File Browser, configurará a conta administrativa e perguntará qual porta utilizar.
 
 A porta padrão é **8080**. A senha precisa ter ao menos **12 caracteres** e não é exibida enquanto é digitada. Ao final, será mostrado um endereço local, por exemplo: http://192.168.1.50:8080.
 
 Abra esse endereço no navegador de outro dispositivo conectado à mesma rede Wi-Fi e entre com as credenciais criadas.
 
-## Gerenciamento
+## Gerenciamento do servidor
 
-Depois da instalação, use o comando **turbnas**:
+Depois da instalação, use o comando **`turbnas`** em qualquer diretório do Termux. Ele controla o serviço sem precisar executar novamente o instalador.
 
 | Comando | Ação |
 | --- | --- |
-| turbnas start | Inicia o servidor em segundo plano. |
-| turbnas stop | Encerra o servidor. |
-| turbnas restart | Reinicia o servidor. |
-| turbnas status | Exibe o estado e o endereço local. |
-| turbnas url | Exibe o endereço para acesso. |
-| turbnas logs | Acompanha os registros; Ctrl+C encerra a visualização. |
-| turbnas help | Mostra a ajuda. |
+| `turbnas start` | Inicia o servidor em segundo plano. |
+| `turbnas stop` | Encerra o servidor. |
+| `turbnas restart` | Encerra e inicia novamente o servidor. |
+| `turbnas status` | Exibe se o servidor está em execução e, quando ativo, mostra o endereço local. |
+| `turbnas url` | Exibe o endereço para acessar o servidor. |
+| `turbnas logs` | Acompanha os registros do servidor em tempo real. Pressione `Ctrl+C` para sair da visualização. |
+| `turbnas help` | Mostra a lista de comandos e a ajuda. |
 
-Banco de dados, tema e logs ficam em ~/.turbnas/.
+Executar apenas `turbnas`, sem argumento, equivale a `turbnas status`.
+
+Exemplos:
+
+    turbnas status
+    turbnas stop
+    turbnas start
+    turbnas logs
+
+O banco de dados, o arquivo de PID, a porta configurada, os logs e os arquivos de personalização ficam em **`~/.turbnas/`**. Encerrar a visualização dos logs com `Ctrl+C` não encerra o servidor; para pará-lo, use `turbnas stop`.
 
 ## Personalização
 
-O tema fica em **branding/custom.css**, e o logotipo em **branding/img/logo.svg**. O instalador copia esses arquivos para ~/.turbnas/branding/ e configura o File Browser para carregá-los.
+O tema fica em **`branding/custom.css`**, e o logotipo em **`branding/img/logo.svg`**. O instalador copia esses arquivos para **`~/.turbnas/branding/`** e configura o File Browser para carregá-los.
 
 O estilo busca a organização visual do Finder: barra superior discreta, painel lateral, navegação por caminho, cartões de arquivos e tons claros com realce azul. Há também ajustes para o tema escuro do File Browser.
 
 ## Arquiteturas suportadas
 
-| Arquitetura Android/Linux | Pacote |
-| --- | --- |
-| aarch64 | ARM64 |
-| x86_64 | AMD64 |
-| i386, i486, i586, i686, x86 | x86 32-bit |
-| armv7l | ARMv7 |
-| armv6l | ARMv6 |
-| armv5*, arm | ARMv5 |
+O instalador verifica o ambiente com o compilador Go e compila o File Browser para o sistema Android. Atualmente, as arquiteturas habilitadas são:
 
-Arquiteturas não reconhecidas são interrompidas sem instalar um pacote incompatível.
+| Arquitetura | Valores detectados pelo Go |
+| --- | --- |
+| Android ARM64 | `GOOS=android`, `GOARCH=arm64` |
+| Android ARM 32-bit | `GOOS=android`, `GOARCH=arm` |
+
+Dispositivos x86 e x86_64 não estão habilitados no instalador atual.
 
 ## Segurança e limitações
 
@@ -94,6 +126,7 @@ Arquiteturas não reconhecidas são interrompidas sem instalar um pacote incompa
 - A conta criada durante a instalação tem privilégios administrativos sobre o armazenamento compartilhado do Android.
 - O Android pode encerrar aplicativos em segundo plano devido às configurações de bateria. Em alguns dispositivos, permita atividade em segundo plano para o Termux.
 - O servidor precisa continuar em execução no Termux para manter os arquivos acessíveis.
+- O servidor é iniciado escutando em todas as interfaces de rede do dispositivo (`0.0.0.0`). Proteja o acesso com uma senha forte e utilize-o apenas em redes confiáveis.
 
 ### Dependência File Browser arquivada
 
