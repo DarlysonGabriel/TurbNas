@@ -9,7 +9,9 @@
 
 ## Sobre o projeto
 
-O **TurbNas** é um fork de [gio-yaml/android-nas](https://github.com/gio-yaml/android-nas), criado originalmente por [gio-yaml](https://github.com/gio-yaml). Este repositório adapta o instalador, acrescenta identidade visual própria inspirada no Finder do macOS e facilita o gerenciamento do servidor.
+O **TurbNas** é um fork de [gio-yaml/android-nas](https://github.com/gio-yaml/android-nas), criado originalmente por [gio-yaml](https://github.com/gio-yaml). Este repositório mantém a proposta e os créditos do projeto original, mas desenvolve adaptações próprias, incluindo um novo instalador, identidade visual inspirada no Finder do macOS e ferramentas para gerenciar o servidor.
+
+**Desenvolvimento com auxílio de IA:** as adaptações deste fork foram feitas por Darlyson Gabriel com auxílio de inteligência artificial generativa (ChatGPT). A IA foi utilizada como ferramenta de apoio no planejamento, escrita, revisão e documentação das mudanças. O projeto original e sua autoria continuam sendo reconhecidos; o uso de IA não altera a origem do código-base.
 
 A interface de arquivos é fornecida pelo [File Browser](https://github.com/filebrowser/filebrowser). O TurbNas instala o binário, configura o armazenamento compartilhado do Android e aplica um tema por meio do sistema oficial de personalização do File Browser. Este projeto não é um fork do código-fonte do File Browser.
 
@@ -99,7 +101,17 @@ O File Browser é um projeto de terceiros. O TurbNas utiliza a versão **v2.63.2
 
 Trate o TurbNas como uma solução pessoal para rede local, não como um serviço público ou exposto à internet.
 
-## Créditos e origem
+## Créditos, fork e desenvolvimento
+
+- **Autor do projeto original:** [gio-yaml](https://github.com/gio-yaml).
+- **Repositório original (base deste fork):** [gio-yaml/android-nas](https://github.com/gio-yaml/android-nas).
+- **Responsável por este fork e suas adaptações:** Darlyson Gabriel.
+- **Assistência de desenvolvimento:** inteligência artificial generativa (ChatGPT), utilizada como apoio para planejamento, implementação, revisão e documentação das adaptações.
+- **Gerenciador web de arquivos:** [filebrowser/filebrowser](https://github.com/filebrowser/filebrowser).
+
+O TurbNas não reivindica a autoria do projeto original. As alterações específicas deste repositório são uma adaptação independente construída sobre o trabalho de gio-yaml, com assistência de IA.
+
+### Referências do projeto
 
 - **Projeto base:** [gio-yaml/android-nas](https://github.com/gio-yaml/android-nas), por [gio-yaml](https://github.com/gio-yaml).
 - **Gerenciador web de arquivos:** [filebrowser/filebrowser](https://github.com/filebrowser/filebrowser).
