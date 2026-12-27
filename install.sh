@@ -51,7 +51,20 @@ ok "Armazenamento compartilhado disponível."
 
 step "2/6" "Preparando o Termux"
 pkg update -y
-pkg install -y wget tar python coreutils golang nodejs npm
+pkg install -y wget tar python coreutils golang
+if ! command -v node >/dev/null 2>&1; then
+  pkg install -y nodejs-lts
+else
+  installed_node_major="$(node -p 'Number(process.versions.node.split(".")[0])')"
+  if (( installed_node_major < 24 )); then
+    if dpkg-query -W -f='${db:Status-Status}' nodejs-lts 2>/dev/null | grep -qx installed; then
+      pkg install -y nodejs-lts
+    else
+      pkg install -y nodejs
+    fi
+  fi
+fi
+pkg install -y npm
 for cmd in wget tar python sha256sum go node npm; do command -v "$cmd" >/dev/null 2>&1 || die "Falha ao instalar a dependência $cmd."; done
 node_major="$(node -p 'Number(process.versions.node.split(".")[0])')"
 (( node_major >= 24 )) || die "O frontend exige Node.js 24 ou superior (instalado: $(node --version))."
