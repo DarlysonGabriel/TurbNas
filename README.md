@@ -104,7 +104,7 @@ O banco de dados, o arquivo de PID, a porta configurada, os logs e os arquivos d
 
 ## Compilação e verificação
 
-O instalador não utiliza o executável Go isoladamente. Ele baixa o código-fonte da versão fixada do File Browser, executa `pnpm install --frozen-lockfile` e `pnpm run build` dentro de `frontend/`, verifica a existência de `frontend/dist/index.html` e só então executa `go build` na raiz do projeto. O pacote `frontend` utiliza `go:embed` para incorporar os arquivos gerados ao binário.
+O instalador não utiliza o executável Go isoladamente. Ele baixa o código-fonte da versão fixada do File Browser, fixa o Vite em **8.3.7** e executa `pnpm install --no-frozen-lockfile` e `pnpm run build` dentro de `frontend/`, verifica a existência de `frontend/dist/index.html` e só então executa `go build` na raiz do projeto. A atualização do Vite é necessária porque o Rolldown 1.0.x do lockfile original pode causar `SIGILL` em determinados processadores Android ARM64; o Vite 8.3.7 resolve Rolldown 1.2.19, cuja correção para Android ARM64 foi validada em um dispositivo Termux real. O pacote `frontend` utiliza `go:embed` para incorporar os arquivos gerados ao binário.
 
 Depois de iniciar o servidor, o instalador consulta `http://127.0.0.1:<porta>/` e exige uma resposta HTTP 200 contendo HTML. Se a interface não responder, o instalador interrompe o serviço e mostra os registros recentes em vez de declarar a instalação concluída.
 
