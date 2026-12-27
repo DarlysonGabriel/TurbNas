@@ -241,13 +241,8 @@ func (w *turbNasResponseWriter) ReadFrom(r io.Reader) (int64, error) {
 	if w.status == 0 {
 		w.WriteHeader(http.StatusOK)
 	}
-	if readerFrom, ok := w.ResponseWriter.(io.ReaderFrom); ok {
-		n, err := readerFrom.ReadFrom(r)
-		if w.transfer != nil {
-			updateTurbNasTransferBytes(w.transfer, n)
-		}
-		return n, err
-	}
+	// Route each chunk through Write so the dashboard can display live progress.
+	// turbNasWriterOnly prevents io.Copy from recursing into this ReadFrom method.
 	return io.Copy(turbNasWriterOnly{Writer: w}, r)
 }
 
