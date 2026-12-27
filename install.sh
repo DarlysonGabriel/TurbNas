@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -Eeuo pipefail
 IFS=$'\n\t'
-VERSION="0.4.0"
+VERSION="0.4.1"
 FB_VERSION="2.63.23"
 RELEASE="https://github.com/filebrowser/filebrowser/releases/download/v2.63.23"
 APP_HOME="$HOME/.turbnas"
