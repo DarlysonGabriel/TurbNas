@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -Eeuo pipefail
 IFS=$'\n\t'
-VERSION="0.3.0"
+VERSION="0.3.1"
 FB_VERSION="2.63.23"
 RELEASE="https://github.com/filebrowser/filebrowser/releases/download/v2.63.23"
 APP_HOME="$HOME/.turbnas"
@@ -98,7 +98,11 @@ info "Instalando as dependências JavaScript (isso pode levar alguns minutos)."
   cd "$WORK/source/frontend"
   export CI=1
   export NODE_OPTIONS="--max-old-space-size=1536"
-  pnpm install --frozen-lockfile --network-concurrency=4 --child-concurrency=1
+  # Rolldown 1.0.x usado pelo lockfile original pode executar instruções
+  # ARMv8.1 indisponíveis em alguns dispositivos Android ARM64 (SIGILL).
+  # Vite 8.3.7 resolve Rolldown 1.2.19, que contém a correção para Android ARM64.
+  pnpm pkg set 'devDependencies.vite=8.3.7'
+  pnpm install --no-frozen-lockfile --network-concurrency=4 --child-concurrency=1
   pnpm run build
 )
 [[ -s "$WORK/source/frontend/dist/index.html" ]] || die "A compilação do frontend não gerou frontend/dist/index.html."
