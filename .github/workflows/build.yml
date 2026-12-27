@@ -2,7 +2,7 @@ name: Build and smoke test
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -52,6 +52,10 @@ jobs:
           test -f "$source_dir/frontend/package.json"
           test -f "$source_dir/frontend/assets.go"
 
+      - name: Apply TurbNas dashboard overlay
+        shell: bash
+        run: python patches/apply.py "$RUNNER_TEMP/filebrowser-src"
+
       - name: Build frontend
         working-directory: ${{ runner.temp }}/filebrowser-src/frontend
         shell: bash
@@ -63,6 +67,7 @@ jobs:
           # Keep the same Vite version used by the Termux installer.
           pnpm pkg set 'devDependencies.vite=8.3.7'
           pnpm install --no-frozen-lockfile --network-concurrency=4 --child-concurrency=1
+          pnpm run typecheck
           pnpm run build
 
           test -s dist/index.html

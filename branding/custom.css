@@ -89,3 +89,41 @@ input,select,textarea { border-radius:.5em; }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+
+/* TurbNas selectable retro themes. */
+:root.retro80 {
+  --blue:#ff58d8; --dark-blue:#d832b4; --background:#130d22;
+  --surfacePrimary:#201332; --surfaceSecondary:#302044;
+  --divider:rgba(255,88,216,.18); --iconPrimary:#ff58d8; --iconSecondary:#fff;
+  --iconTertiary:#71518a; --textPrimary:#b8a2ca; --textSecondary:#f8eaff;
+  --hover:rgba(255,88,216,.12); --borderPrimary:rgba(255,88,216,.2);
+  --borderSecondary:rgba(255,88,216,.36); --action:#f8eaff;
+  --icon-red:#ff5b79; --icon-orange:#ff9d55; --icon-yellow:#ffe66d;
+  --icon-green:#7dffb2; --icon-blue:#5de0ff; --icon-violet:#b58aff;
+}
+:root.retro80 body { background-image:linear-gradient(145deg,rgba(90,40,160,.15),transparent 55%); }
+:root.retro80 header { background:rgba(32,19,50,.94); border-color:rgba(255,88,216,.2); }
+:root.retro80 .card { box-shadow:0 4px 22px rgba(0,0,0,.28),0 0 0 1px rgba(255,88,216,.06); }
+:root.retro80 nav { background:#1b102b; border-color:rgba(255,88,216,.2); }
+:root.retro80 .button { background:#5c2c91; color:#fff; }
+
+:root.retro90 {
+  --blue:#000080; --dark-blue:#00005c; --background:#c0c0c0;
+  --surfacePrimary:#d4d0c8; --surfaceSecondary:#bdb9b0;
+  --divider:rgba(0,0,0,.2); --iconPrimary:#000080; --iconSecondary:#fff;
+  --iconTertiary:#808080; --textPrimary:#404040; --textSecondary:#111;
+  --hover:rgba(0,0,128,.1); --borderPrimary:#808080;
+  --borderSecondary:#fff; --action:#000080;
+  --icon-red:#c00000; --icon-orange:#c06000; --icon-yellow:#808000;
+  --icon-green:#008000; --icon-blue:#000080; --icon-violet:#800080;
+}
+:root.retro90 body, :root.retro90 header, :root.retro90 nav, :root.retro90 .card {
+  font-family:Tahoma,"MS Sans Serif",Arial,sans-serif;
+}
+:root.retro90 header { background:#d4d0c8; border:2px outset #fff; box-shadow:none; }
+:root.retro90 nav { background:#d4d0c8; border-right:2px inset #fff; }
+:root.retro90 .card { border:2px outset #fff; border-radius:0; box-shadow:none; }
+:root.retro90 .button, :root.retro90 button.button { border:2px outset #fff; border-radius:0; background:#d4d0c8; color:#111; }
+:root.retro90 .action { border-radius:0; }
+:root.retro90 input, :root.retro90 select, :root.retro90 textarea { border:2px inset #fff; border-radius:0; }

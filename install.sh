@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -Eeuo pipefail
 IFS=$'\n\t'
-VERSION="0.3.1"
+VERSION="0.4.0"
 FB_VERSION="2.63.23"
 RELEASE="https://github.com/filebrowser/filebrowser/releases/download/v2.63.23"
 APP_HOME="$HOME/.turbnas"
@@ -92,6 +92,9 @@ info "Baixando o código-fonte do File Browser v$FB_VERSION."
 wget -q --show-progress -O "$WORK/filebrowser.tar.gz" "https://github.com/filebrowser/filebrowser/archive/refs/tags/v$FB_VERSION.tar.gz"
 tar -xzf "$WORK/filebrowser.tar.gz" -C "$WORK/source" --strip-components=1
 [[ -f "$WORK/source/frontend/assets.go" && -f "$WORK/source/frontend/package.json" ]] || die "O código-fonte baixado não contém os arquivos esperados do frontend."
+info "Aplicando os módulos próprios do TurbNas à fonte baixada."
+python "$SCRIPT_DIR/patches/apply.py" "$WORK/source"
+ok "Dashboard, monitoramento e gerenciamento integrados."
 
 info "Instalando as dependências JavaScript (isso pode levar alguns minutos)."
 (
