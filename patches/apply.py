@@ -128,7 +128,7 @@ replace_once(
 )
 replace_once(
     "frontend/src/router/index.ts",
-    '      if (!catchAll) return "/files/";',
+    '      if (!catchAll || (Array.isArray(catchAll) && catchAll.length === 0)) return "/dashboard";',
     '      if (!catchAll) return "/dashboard";'
 )
 
