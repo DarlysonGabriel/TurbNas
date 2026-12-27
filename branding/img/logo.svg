@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="TurbNas">
+  <defs>
+    <linearGradient id="g" x1="12" y1="10" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#55B7FF"/>
+      <stop offset="1" stop-color="#0878E8"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="5" width="118" height="118" rx="29" fill="url(#g)"/>
+  <path d="M38 79.5h52a17 17 0 0 0 1-34 28 28 0 0 0-53-5 20 20 0 0 0 0 39Z" fill="#fff" opacity=".96"/>
+  <path d="M43 91h42" stroke="#D9EEFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M50 102h28" stroke="#D9EEFF" stroke-width="6" stroke-linecap="round"/>
+</svg>

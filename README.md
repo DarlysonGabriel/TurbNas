@@ -1,218 +1,108 @@
-# 📱 Servidor de arquivos usando um celular velho
-
-Transformando um celular Android em um **servidor de arquivos acessível pelo Wi-Fi**.
-
-**celular velho → Termux → File Browser → seus arquivos pela rede**
-
-A ideia é reaproveitar um celular que está parado e transformar ele em uma espécie de mini drive, sem precisar de computador ou hardware dedicado.
-
-Depois de criar o servidor na rede local, também é possível configurar um acesso pela internet.
+<div align="center">
+  <img src="branding/img/logo.svg" alt="TurbNas" width="104" />
+  <h1>TurbNas</h1>
+  <p><strong>Seu espaço pessoal de arquivos na rede local.</strong></p>
+  <p>Transforme um celular Android em um pequeno servidor NAS usando Termux.</p>
+</div>
 
 ---
 
-## O que esse script faz?
+## Sobre o projeto
 
-Você baixa o projeto, roda o instalador e ele cuida do resto:
+O **TurbNas** é um fork de [gio-yaml/android-nas](https://github.com/gio-yaml/android-nas), criado originalmente por [gio-yaml](https://github.com/gio-yaml). Este repositório adapta o instalador, acrescenta identidade visual própria inspirada no Finder do macOS e facilita o gerenciamento do servidor.
 
-* libera o acesso aos arquivos do Android
-* instala as dependências necessárias
-* detecta a arquitetura do celular
-* baixa a versão correspondente do File Browser
-* instala o File Browser
-* permite criar seu próprio usuário
-* permite criar sua própria senha
-* exige uma senha com no mínimo 12 caracteres
-* permite escolher a porta do servidor
-* detecta automaticamente o IP do celular
-* inicia o servidor
+A interface de arquivos é fornecida pelo [File Browser](https://github.com/filebrowser/filebrowser). O TurbNas instala o binário, configura o armazenamento compartilhado do Android e aplica um tema por meio do sistema oficial de personalização do File Browser. Este projeto não é um fork do código-fonte do File Browser.
 
-A porta padrão é **8080**, mas você pode escolher outra durante a instalação.
+## Recursos
 
----
+- Instalação guiada no terminal, com etapas e mensagens de estado.
+- Interface web inspirada no Finder, com barra superior, painel lateral e cartões de arquivos.
+- Visualização em grade por padrão e suporte à visualização em lista.
+- Ícone e nome próprios para a instância.
+- Detecção de arquitetura e seleção automática do binário.
+- Verificação SHA-256 antes da instalação.
+- Conta administrativa com senha de no mínimo 12 caracteres.
+- Escolha de porta e detecção do endereço IP local.
+- Comandos para iniciar, parar, reiniciar, consultar estado e acompanhar logs.
+- Acesso ao armazenamento compartilhado em /storage/emulated/0.
 
-## O que você precisa
+## Pré-requisitos
 
-* um celular Android
-* Wi-Fi
-* Termux
+- Dispositivo Android com [Termux](https://f-droid.org/packages/com.termux/) instalado e atualizado.
+- Wi-Fi para acessar o servidor a partir de outros dispositivos.
+- Espaço livre para baixar o File Browser e armazenar arquivos.
 
-> O celular e o dispositivo que vai acessar os arquivos precisam estar na mesma rede Wi-Fi.
-
-Não é necessário:
-
-* root
-* modo desenvolvedor
-* depuração USB
-* conectar o celular ao computador
-
----
+Não é necessário root, depuração USB ou conectar o celular a um computador.
 
 ## Instalação
 
-### 1. Instale o Termux
+No Termux, execute:
 
-Recomendo instalar pela versão disponível no F-Droid:
+    pkg update
+    pkg install git -y
+    git clone https://github.com/DarlysonGabriel/TurbNas.git
+    cd TurbNas
+    bash install.sh
 
-https://f-droid.org/packages/com.termux/
+O instalador solicitará acesso ao armazenamento, instalará as dependências, detectará a arquitetura, verificará o download, configurará a conta administrativa e perguntará qual porta utilizar.
 
-Depois abra o Termux.
+A porta padrão é **8080**. A senha precisa ter ao menos **12 caracteres** e não é exibida enquanto é digitada. Ao final, será mostrado um endereço local, por exemplo: http://192.168.1.50:8080.
 
-### 2. Baixe o projeto
+Abra esse endereço no navegador de outro dispositivo conectado à mesma rede Wi-Fi e entre com as credenciais criadas.
 
-Primeiro instale o Git:
+## Gerenciamento
 
-```bash
-pkg update
-```
+Depois da instalação, use o comando **turbnas**:
 
-```bash
-pkg install git -y
-```
+| Comando | Ação |
+| --- | --- |
+| turbnas start | Inicia o servidor em segundo plano. |
+| turbnas stop | Encerra o servidor. |
+| turbnas restart | Reinicia o servidor. |
+| turbnas status | Exibe o estado e o endereço local. |
+| turbnas url | Exibe o endereço para acesso. |
+| turbnas logs | Acompanha os registros; Ctrl+C encerra a visualização. |
+| turbnas help | Mostra a ajuda. |
 
-Agora baixe este repositório:
+Banco de dados, tema e logs ficam em ~/.turbnas/.
 
-```bash
-git clone https://github.com/gio-yaml/android-nas
-```
+## Personalização
 
-Entre na pasta:
+O tema fica em **branding/custom.css**, e o logotipo em **branding/img/logo.svg**. O instalador copia esses arquivos para ~/.turbnas/branding/ e configura o File Browser para carregá-los.
 
-```bash
-cd android-nas
-```
+O estilo busca a organização visual do Finder: barra superior discreta, painel lateral, navegação por caminho, cartões de arquivos e tons claros com realce azul. Há também ajustes para o tema escuro do File Browser.
 
-E rode o instalador:
+## Arquiteturas suportadas
 
-```bash
-bash install.sh
-```
+| Arquitetura Android/Linux | Pacote |
+| --- | --- |
+| aarch64 | ARM64 |
+| x86_64 | AMD64 |
+| i386, i486, i586, i686, x86 | x86 32-bit |
+| armv7l | ARMv7 |
+| armv6l | ARMv6 |
+| armv5*, arm | ARMv5 |
 
-A partir daqui, o script vai guiando você.
+Arquiteturas não reconhecidas são interrompidas sem instalar um pacote incompatível.
 
----
+## Segurança e limitações
 
-## Login
+- O TurbNas foi pensado para uso na **rede local**. Não encaminhe a porta no roteador nem exponha a instância diretamente à internet.
+- Utilize uma senha forte e mantenha Android e Termux atualizados.
+- A conta criada durante a instalação tem privilégios administrativos sobre o armazenamento compartilhado do Android.
+- O Android pode encerrar aplicativos em segundo plano devido às configurações de bateria. Em alguns dispositivos, permita atividade em segundo plano para o Termux.
+- O servidor precisa continuar em execução no Termux para manter os arquivos acessíveis.
 
-Durante a instalação, você poderá criar seu próprio usuário e senha.
+### Dependência File Browser arquivada
 
-```text
-Digite o nome de usuário:
-Digite sua senha:
-Digite a senha novamente:
-```
+O File Browser é um projeto de terceiros. O TurbNas utiliza a versão **v2.63.23**, última versão publicada antes do arquivamento do repositório em **1º de setembro de 2026**. O projeto original não recebe mais atualizações, correções ou suporte de segurança. Vulnerabilidades futuras ou ainda não corrigidas nessa dependência não serão resolvidas por atualizações upstream.
 
-A senha não aparece enquanto você digita. Isso é normal.
+Trate o TurbNas como uma solução pessoal para rede local, não como um serviço público ou exposto à internet.
 
-A senha precisa ter **no mínimo 12 caracteres**.
+## Créditos e origem
 
-Se as senhas não forem iguais, o instalador pede para tentar novamente.
+- **Projeto base:** [gio-yaml/android-nas](https://github.com/gio-yaml/android-nas), por [gio-yaml](https://github.com/gio-yaml).
+- **Gerenciador web de arquivos:** [filebrowser/filebrowser](https://github.com/filebrowser/filebrowser).
+- **Fork e adaptações:** [DarlysonGabriel/TurbNas](https://github.com/DarlysonGabriel/TurbNas).
 
----
-
-## Escolhendo a porta
-
-O instalador também permite escolher a porta que será usada pelo servidor.
-
-Por padrão:
-
-```text
-Digite a porta [8080]:
-```
-
-Se você apertar `ENTER`, será utilizada a porta:
-
-```text
-8080
-```
-
-Mas você pode escolher outra:
-
-```text
-Digite a porta [8080]: 8085
-```
-
-Nesse caso, o endereço será:
-
-```text
-http://IP-DO-CELULAR:8085
-```
-
----
-
-## Acessando os arquivos
-
-Depois da configuração, o script detecta automaticamente o IP do celular e mostra o endereço para acessar o servidor.
-
-Algo como:
-
-```text
-======================================
-       SERVIDOR INICIADO!
-======================================
-
-Acesse pelo navegador:
-
-   http://192.168.15.31:8080
-
-Usuário: seu_usuario
-
-Certifique-se de que o outro dispositivo
-está conectado à mesma rede Wi-Fi.
-```
-
-É só copiar o endereço mostrado no Termux e abrir no navegador do computador ou de outro celular conectado à mesma rede.
-
-Depois, faça login usando o usuário e a senha que você criou.
-
----
-
-## Arquiteturas
-
-O instalador verifica automaticamente a arquitetura do celular usando `uname -m`.
-
-Atualmente são consideradas:
-
-```text
-aarch64  → ARM64
-x86_64   → AMD64
-i686     → x86 32-bit
-armv7l   → ARM 32-bit
-```
-
-A maioria dos celulares Android atuais usa ARM64 e deve retornar:
-
-```text
-aarch64
-```
-
-Se a arquitetura não for reconhecida pelo script, a instalação é interrompida
-
-
-## Usando como um mini NAS
-
-Depois de instalado, você pode deixar o celular conectado ao Wi-Fi e usar o servidor para:
-
-* armazenar arquivos
-* transferir arquivos entre dispositivos
-* guardar fotos e vídeos
-* fazer backups
-* acessar documentos
-* reaproveitar um celular antigo
-
-Basicamente, aquele celular parado na gaveta ganha uma segunda vida!
-
----
-
-## Acesso pela internet
-
-Por padrão, o servidor foi pensado para funcionar dentro da sua **rede local**.
-
-É possível fazer o acesso pela internet, mas com uma configuração adicional de rede e segurança.
-
-**Não abra simplesmente a porta do File Browser no roteador sem entender o que está fazendo.**
-
----
-
-Se esse projeto te ajudou, uma estrela no repositório já ajuda bastante. ⭐
-
-**gio.yaml**
+O TurbNas mantém o reconhecimento ao projeto original e identifica explicitamente as adaptações deste fork.

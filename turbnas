@@ -1,0 +1,91 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -Eeuo pipefail
+HOME_DIR="$HOME/.turbnas"
+DB="$HOME_DIR/filebrowser.db"
+PID_FILE="$HOME_DIR/server.pid"
+LOG="$HOME_DIR/server.log"
+PORT_FILE="$HOME_DIR/port"
+BIN="${PREFIX:-/data/data/com.termux/files/usr}/bin/filebrowser"
+
+get_port() {
+  PORT=8080
+  [[ -r "$PORT_FILE" ]] && IFS= read -r PORT < "$PORT_FILE" || true
+  [[ "$PORT" =~ ^[0-9]{1,5}$ ]] || PORT=8080
+}
+get_ip() {
+  python - <<'PY' 2>/dev/null || true
+import socket
+s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+try:
+    s.connect(("1.1.1.1", 80))
+    print(s.getsockname()[0])
+finally:
+    s.close()
+PY
+}
+read_pid() {
+  [[ -r "$PID_FILE" ]] || return 1
+  IFS= read -r PID < "$PID_FILE" || return 1
+  [[ "$PID" =~ ^[0-9]+$ ]]
+}
+is_running() {
+  local cmd
+  read_pid || return 1
+  kill -0 "$PID" 2>/dev/null || return 1
+  cmd="$(tr '\0' ' ' < "/proc/$PID/cmdline" 2>/dev/null || true)"
+  [[ "$cmd" == *"filebrowser"* && "$cmd" == *"$DB"* ]]
+}
+show_url() {
+  get_port
+  local ip
+  ip="$(get_ip)"
+  [[ -n "$ip" ]] && printf 'Endereço: http://%s:%s\n' "$ip" "$PORT" || printf 'Porta: %s (consulte o IP Wi-Fi do Android).\n' "$PORT"
+}
+start_server() {
+  [[ -x "$BIN" && -s "$DB" ]] || { printf 'File Browser ou banco ausente. Execute install.sh.\n' >&2; exit 1; }
+  if is_running; then printf 'TurbNas já está ativo (PID %s).\n' "$PID"; show_url; return; fi
+  rm -f "$PID_FILE"
+  mkdir -p "$HOME_DIR"; touch "$LOG"
+  nohup "$BIN" -d "$DB" >> "$LOG" 2>&1 < /dev/null &
+  PID=$!
+  printf '%s\n' "$PID" > "$PID_FILE"
+  sleep 2
+  if is_running; then printf 'TurbNas iniciado (PID %s).\n' "$PID"; show_url
+  else rm -f "$PID_FILE"; printf 'Falha ao iniciar. Log recente:\n' >&2; tail -n 30 "$LOG" >&2 || true; exit 1; fi
+}
+stop_server() {
+  if ! is_running; then rm -f "$PID_FILE"; printf 'TurbNas já está parado.\n'; return; fi
+  printf 'Encerrando TurbNas (PID %s)...\n' "$PID"
+  kill -TERM "$PID" 2>/dev/null || true
+  for _ in 1 2 3 4 5; do is_running || break; sleep 1; done
+  is_running && kill -KILL "$PID" 2>/dev/null || true
+  rm -f "$PID_FILE"
+  printf 'TurbNas encerrado.\n'
+}
+show_status() {
+  if is_running; then printf 'Estado: em execução (PID %s)\n' "$PID"; show_url
+  else rm -f "$PID_FILE"; printf 'Estado: parado\n'; fi
+}
+help_text() {
+  cat <<'HELP'
+TurbNas — controle do servidor local
+Uso: turbnas [comando]
+  start     Inicia o servidor em segundo plano
+  stop      Encerra o servidor
+  restart   Reinicia o servidor
+  status    Mostra o estado e o endereço local
+  url       Mostra o endereço para acesso
+  logs      Acompanha os registros (Ctrl+C para sair)
+  help      Mostra esta ajuda
+HELP
+}
+case "${1:-status}" in
+  start) start_server ;;
+  stop) stop_server ;;
+  restart) stop_server; start_server ;;
+  status) show_status ;;
+  url) show_url ;;
+  logs) touch "$LOG"; tail -n 80 -f "$LOG" ;;
+  help|-h|--help) help_text ;;
+  *) printf 'Comando desconhecido: %s\n\n' "$1" >&2; help_text >&2; exit 2 ;;
+esac
