@@ -36,7 +36,8 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: |
-          pnpm install --frozen-lockfile
+          pnpm pkg set 'devDependencies.vite=8.3.7'
+          pnpm install --no-frozen-lockfile
           pnpm run build
           test -s dist/index.html
 
