@@ -236,7 +236,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import HeaderBar from "@/components/header/HeaderBar.vue";
 import { fetchJSON, fetchURL } from "@/api/utils";
 import { useUploadStore } from "@/stores/upload";
-import { getTheme, setTheme } from "@/utils/theme";
+import { getMediaPreference, getTheme, setTheme } from "@/utils/theme";
 
 interface DiskStats { total: number; used: number; free: number; usedPercent: number }
 interface Metrics {
@@ -271,7 +271,7 @@ const dashboardError = ref("");
 const metrics = ref<Metrics | null>(null);
 const devices = ref<Device[]>([]);
 const transfers = ref<Transfer[]>([]);
-const selectedTheme = ref<UserTheme>(getTheme());
+const selectedTheme = ref<UserTheme>(getTheme() || getMediaPreference());
 const savingConfig = ref(false);
 const configMessage = ref("");
 const configError = ref(false);
