@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -Eeuo pipefail
 IFS=$'\n\t'
-VERSION="0.2.0"
+VERSION="0.3.0"
 FB_VERSION="2.63.23"
 RELEASE="https://github.com/filebrowser/filebrowser/releases/download/v2.63.23"
 APP_HOME="$HOME/.turbnas"
@@ -51,9 +51,14 @@ ok "Armazenamento compartilhado disponível."
 
 step "2/6" "Preparando o Termux"
 pkg update -y
-pkg install -y wget tar python coreutils golang
-for cmd in wget tar python sha256sum go; do command -v "$cmd" >/dev/null 2>&1 || die "Falha ao instalar a dependência $cmd."; done
-ok "Dependências instaladas."
+pkg install -y wget tar python coreutils golang nodejs npm
+for cmd in wget tar python sha256sum go node npm; do command -v "$cmd" >/dev/null 2>&1 || die "Falha ao instalar a dependência $cmd."; done
+node_major="$(node -p 'Number(process.versions.node.split(".")[0])')"
+(( node_major >= 24 )) || die "O frontend exige Node.js 24 ou superior (instalado: $(node --version))."
+npm install --global pnpm@10.33.4
+command -v pnpm >/dev/null 2>&1 || die "Não foi possível instalar o pnpm."
+[[ "$(pnpm --version)" == "10.33.4" ]] || die "Versão inesperada do pnpm: $(pnpm --version)."
+ok "Dependências instaladas (Node.js $(node --version), pnpm $(pnpm --version))."
 
 step "3/6" "Detectando o ambiente Android"
 goos="$(go env GOOS)"
@@ -67,18 +72,37 @@ info "Sistema: $goos"
 info "Arquitetura: $goarch"
 info "O binário será compilado para Android, não para Linux."
 
-step "4/6" "Compilando o mecanismo de arquivos"
+step "4/6" "Compilando a interface e o mecanismo de arquivos"
 WORK="$(mktemp -d "$PREFIX/tmp/turbnas.XXXXXX")"
-mkdir -p "$WORK/bin"
-info "Compilando File Browser v$FB_VERSION para Android."
+mkdir -p "$WORK/bin" "$WORK/source"
+info "Baixando o código-fonte do File Browser v$FB_VERSION."
+wget -q --show-progress -O "$WORK/filebrowser.tar.gz" "https://github.com/filebrowser/filebrowser/archive/refs/tags/v$FB_VERSION.tar.gz"
+tar -xzf "$WORK/filebrowser.tar.gz" -C "$WORK/source" --strip-components=1
+[[ -f "$WORK/source/frontend/assets.go" && -f "$WORK/source/frontend/package.json" ]] || die "O código-fonte baixado não contém os arquivos esperados do frontend."
+
+info "Instalando as dependências JavaScript (isso pode levar alguns minutos)."
 (
-  export GOBIN="$WORK/bin"
+  cd "$WORK/source/frontend"
+  export CI=1
+  export NODE_OPTIONS="--max-old-space-size=1536"
+  pnpm install --frozen-lockfile --network-concurrency=4 --child-concurrency=1
+  pnpm run build
+)
+[[ -s "$WORK/source/frontend/dist/index.html" ]] || die "A compilação do frontend não gerou frontend/dist/index.html."
+find "$WORK/source/frontend/dist" -type f -print -quit | grep -q . || die "A pasta frontend/dist está vazia."
+ok "Interface web compilada."
+
+info "Compilando File Browser v$FB_VERSION para Android ($goarch)."
+(
+  cd "$WORK/source"
   export GOMAXPROCS=2
   export GOFLAGS="-p=2"
   export GOTOOLCHAIN=auto
-  go install "github.com/filebrowser/filebrowser/v2@v$FB_VERSION"
+  go build -trimpath -ldflags="-s -w -X github.com/filebrowser/filebrowser/v2/version.Version=$FB_VERSION" -o "$WORK/bin/filebrowser" .
 )
 [[ -x "$WORK/bin/filebrowser" ]] || die "A compilação não gerou o executável File Browser."
+"$WORK/bin/filebrowser" version >/dev/null 2>&1 || die "O executável compilado não iniciou corretamente no Android."
+
 mkdir -p "$PREFIX/bin" "$APP_HOME" "$BRANDING/img"
 if command -v turbnas >/dev/null 2>&1; then turbnas stop >/dev/null 2>&1 || true; fi
 install -m 755 "$WORK/bin/filebrowser" "$PREFIX/bin/filebrowser.new"
@@ -86,9 +110,7 @@ mv -f "$PREFIX/bin/filebrowser.new" "$PREFIX/bin/filebrowser"
 install -m 755 "$SCRIPT_DIR/turbnas" "$PREFIX/bin/turbnas"
 install -m 644 "$SCRIPT_DIR/branding/custom.css" "$BRANDING/custom.css"
 install -m 644 "$SCRIPT_DIR/branding/img/logo.svg" "$BRANDING/img/logo.svg"
-"$PREFIX/bin/filebrowser" version >/dev/null 2>&1 || die "O executável compilado não iniciou corretamente no Android."
-ok "File Browser compilado e instalado para Android."
-
+ok "File Browser e frontend incorporado instalados para Android."
 step "5/6" "Configurando seu espaço"
 [[ -s "$DB" ]] || filebrowser -d "$DB" config init
 printf '\n  %sConta de administrador%s\n' "$BOLD" "$RESET"
@@ -142,8 +164,30 @@ filebrowser -d "$DB" config set \
   --viewMode "mosaic" --disableExec
 ok "Configuração e tema Finder aplicados."
 
-step "6/6" "Iniciando o servidor"
+step "6/6" "Iniciando e verificando o servidor"
 "$PREFIX/bin/turbnas" start
+if ! python - "$port" <<'PY'
+import sys, time, urllib.request
+url = f"http://127.0.0.1:{sys.argv[1]}/"
+for attempt in range(20):
+    try:
+        with urllib.request.urlopen(url, timeout=3) as response:
+            body = response.read(1024).lower()
+            if response.status == 200 and b"<html" in body:
+                print("  ✓ Interface web respondeu HTTP 200.")
+                sys.exit(0)
+            raise RuntimeError(f"resposta inesperada: HTTP {response.status}")
+    except Exception as exc:
+        if attempt == 19:
+            print(f"  ✕ Verificação HTTP falhou: {exc}", file=sys.stderr)
+            sys.exit(1)
+        time.sleep(1)
+PY
+then
+  "$PREFIX/bin/turbnas" stop >/dev/null 2>&1 || true
+  tail -n 40 "$APP_HOME/server.log" >&2 || true
+  die "O servidor iniciou, mas a interface web não passou na verificação HTTP."
+fi
 ip="$(python - <<'PY' 2>/dev/null || true
 import socket
 s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
