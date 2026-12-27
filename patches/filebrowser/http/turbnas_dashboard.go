@@ -15,7 +15,6 @@ import (
 
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/mem"
-	"github.com/tomasen/realip"
 )
 
 var (
@@ -88,10 +87,6 @@ type turbNasMetrics struct {
 }
 
 func turbNasClientIP(r *http.Request) string {
-	ip := strings.TrimSpace(realip.FromRequest(r))
-	if ip != "" {
-		return ip
-	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err == nil {
 		return host
@@ -170,6 +165,15 @@ func updateTurbNasTransferBytes(transfer *turbNasTransfer, count int64) {
 	turbNasStateMu.Unlock()
 }
 
+func setTurbNasTransferTotal(transfer *turbNasTransfer, total int64) {
+	if transfer == nil || total < 0 {
+		return
+	}
+	turbNasStateMu.Lock()
+	transfer.TotalBytes = total
+	turbNasStateMu.Unlock()
+}
+
 func finishTurbNasTransfer(transfer *turbNasTransfer, status int, err error) {
 	if transfer == nil {
 		return
@@ -215,7 +219,7 @@ func (w *turbNasResponseWriter) WriteHeader(code int) {
 	if w.transfer != nil {
 		if length := w.Header().Get("Content-Length"); length != "" {
 			if parsed, err := strconv.ParseInt(length, 10, 64); err == nil {
-				w.transfer.TotalBytes = parsed
+				setTurbNasTransferTotal(w.transfer, parsed)
 			}
 		}
 	}
