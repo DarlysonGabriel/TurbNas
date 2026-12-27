@@ -2,6 +2,10 @@
   <div class="dashboard turbnas-dashboard">
     <header-bar show-menu show-logo>
       <h1 class="tnas-brand-title">Dashboard</h1>
+      <router-link to="/files/" class="button tnas-files-link" aria-label="Abrir arquivos">
+        <i class="material-icons">folder_open</i>
+        <span>Arquivos</span>
+      </router-link>
       <span class="tnas-live" :class="{ offline: dashboardError }">
         <span class="tnas-live-dot"></span>
         {{ dashboardError ? "Dados indisponíveis" : "Monitoramento ativo" }}
@@ -37,12 +41,12 @@
       </div>
     </div>
 
-    <nav class="tnas-tabs" aria-label="Seções do TurbNas">
+    <div class="tnas-tabs" role="group" aria-label="Seções do TurbNas">
       <button v-for="tab in tabs" :key="tab.id" type="button"
         :class="{ active: activeTab === tab.id }" @click="activeTab = tab.id">
         <i class="material-icons">{{ tab.icon }}</i>{{ tab.label }}
       </button>
-    </nav>
+    </div>
 
     <template v-if="activeTab === 'overview'">
       <div class="tnas-grid tnas-metrics-grid">
@@ -393,7 +397,9 @@ onUnmounted(() => {
 .turbnas-dashboard { color: var(--textSecondary); padding-bottom: 2em; }
 .turbnas-dashboard header { display:flex; align-items:center; gap:1em; }
 .tnas-brand-title { font-size:1.05em; font-weight:650; margin:0; }
-.tnas-live { display:flex; align-items:center; gap:.45em; margin-left:auto; color:#239b61; font-size:.76em; }
+.tnas-live { display:flex; align-items:center; gap:.45em; margin-left:0; color:#239b61; font-size:.76em; }
+.tnas-files-link { display:flex; align-items:center; gap:.4em; margin-left:auto; padding:.5em .8em; text-decoration:none; white-space:nowrap; font-size:.78em; }
+.tnas-files-link i { font-size:1.25em; }
 .tnas-live.offline { color:var(--red); }
 .tnas-live-dot,.tnas-status > span { width:.55em; height:.55em; border-radius:50%; background:#26a269; display:inline-block; }
 .tnas-heading { display:flex; align-items:center; justify-content:space-between; gap:1em; margin:1.5em 0 1em; }
@@ -492,5 +498,6 @@ onUnmounted(() => {
 .tnas-footer { text-align:center; color:var(--textPrimary); font-size:.68em; padding:1.5em .5em; }
 @media(max-width:1100px) { .tnas-metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .tnas-theme-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:736px) { .tnas-overview-grid { grid-template-columns:1fr; } .tnas-heading { align-items:flex-start; } .tnas-heading h2 { font-size:1.35em; } .tnas-local-upload { grid-template-columns:minmax(0,1fr) 3em; } .tnas-local-upload .tnas-progress { grid-column:1 / -1; grid-row:2; } .tnas-table { min-width:42em; } }
+@media(max-width:520px) { .tnas-files-link { padding:.45em; } .tnas-files-link span { display:none; } .tnas-live { font-size:.65em; } }
 @media(max-width:420px) { .tnas-metrics-grid { grid-template-columns:1fr; } .tnas-summary-numbers { grid-template-columns:1fr; } .tnas-refresh { font-size:.75em; } }
 </style>
