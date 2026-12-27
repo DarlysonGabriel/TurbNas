@@ -110,6 +110,22 @@ Depois de iniciar o servidor, o instalador consulta `http://127.0.0.1:<porta>/` 
 
 O repositório também executa uma compilação automatizada e um teste HTTP da página inicial a cada atualização da branch `main`.
 
+## Dashboard e gerenciamento
+
+A versão 0.4.0 adiciona uma Dashboard administrativa ao File Browser, com atualização periódica do estado do servidor, armazenamento disponível, memória RAM, atividade de leitura e gravação do disco (quando o Android disponibilizar esses contadores), endereços IP, porta e tempo de atividade.
+
+A Dashboard também reúne dispositivos autenticados vistos recentemente, transferências HTTP/TUS em execução e histórico desta execução, a fila de uploads do navegador e configurações de porta e diretório raiz. As alterações de porta ou diretório raiz são persistidas e exigem reiniciar o serviço com `turbnas restart`.
+
+Os temas disponíveis são Claro, Escuro, Anos 80 (synthwave) e Anos 90 (inspirado no Windows 95/98). A escolha fica salva no navegador em que foi feita.
+
+A lista de dispositivos representa clientes autenticados que fizeram requisições recentemente; não é uma lista de conexões TCP permanentes. A fila cancelável mostra os uploads iniciados no navegador atual. Transferências observadas pelo servidor são acompanhadas enquanto a requisição está ativa e entram no histórico da execução atual.
+
+Os recursos próprios do TurbNas são aplicados à fonte fixada do File Browser pelo script `patches/apply.py`, durante a instalação e na compilação automatizada. Isso mantém o código upstream fora do repositório e torna o processo de atualização reproduzível.
+
+## Licenciamento
+
+Os arquivos originais do TurbNas e suas adições próprias estão sob a licença MIT deste repositório. O File Browser v2.63.23 é um componente de terceiros sob Apache License 2.0. Consulte `THIRD_PARTY_NOTICES.md`; as licenças e os avisos dos componentes de terceiros permanecem válidos.
+
 ## Personalização
 
 O tema fica em **`branding/custom.css`**, e o logotipo em **`branding/img/logo.svg`**. O instalador copia esses arquivos para **`~/.turbnas/branding/`** e configura o File Browser para carregá-los.
