@@ -2,6 +2,7 @@ package fbhttp
 
 import (
 	"encoding/json"
+	"io"
 	"fmt"
 	"net"
 	"net/http"
@@ -232,29 +233,21 @@ func (w *turbNasResponseWriter) Write(p []byte) (int, error) {
 	return n, err
 }
 
-func (w *turbNasResponseWriter) ReadFrom(r interface{ Read([]byte) (int, error) }) (int64, error) {
+func (w *turbNasResponseWriter) ReadFrom(r io.Reader) (int64, error) {
 	if w.status == 0 {
 		w.WriteHeader(http.StatusOK)
 	}
-	buffer := make([]byte, 32*1024)
-	var total int64
-	for {
-		n, readErr := r.Read(buffer)
-		if n > 0 {
-			written, writeErr := w.Write(buffer[:n])
-			total += int64(written)
-			if writeErr != nil {
-				return total, writeErr
-			}
+	if readerFrom, ok := w.ResponseWriter.(io.ReaderFrom); ok {
+		n, err := readerFrom.ReadFrom(r)
+		if w.transfer != nil {
+			updateTurbNasTransferBytes(w.transfer, n)
 		}
-		if readErr != nil {
-			if readErr.Error() == "EOF" {
-				return total, nil
-			}
-			return total, readErr
-		}
+		return n, err
 	}
+	return io.Copy(turbNasWriterOnly{Writer: w}, r)
 }
+
+type turbNasWriterOnly struct { io.Writer }
 
 func (w *turbNasResponseWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 func (w *turbNasResponseWriter) Flush() {
@@ -310,7 +303,7 @@ func turbNasMetricsHandler(w http.ResponseWriter, r *http.Request, d *data) (int
 		turbNasStateMu.Lock()
 		if !turbNasIOState.at.IsZero() {
 			elapsed := now.Sub(turbNasIOState.at).Seconds()
-			if elapsed > 0 {
+			if elapsed > 0 && readBytes >= turbNasIOState.readBytes && writeBytes >= turbNasIOState.writeBytes {
 				metrics.DiskIO.ReadBytesPerSecond = uint64(float64(readBytes-turbNasIOState.readBytes) / elapsed)
 				metrics.DiskIO.WriteBytesPerSecond = uint64(float64(writeBytes-turbNasIOState.writeBytes) / elapsed)
 			}
