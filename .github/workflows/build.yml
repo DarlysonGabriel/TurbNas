@@ -1,0 +1,72 @@
+name: Build and smoke test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: 1.26.4
+          cache: true
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          test -s dist/index.html
+
+      - name: Build backend with embedded frontend
+        run: go build -trimpath -o ./filebrowser .
+
+      - name: Smoke test HTTP homepage
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          mkdir -p "$work/root"
+          ./filebrowser -d "$work/filebrowser.db" config init
+          ./filebrowser -d "$work/filebrowser.db" config set \
+            --address 127.0.0.1 --port 18080 --root "$work/root"
+          ./filebrowser -d "$work/filebrowser.db" >"$work/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -rf "$work"' EXIT
+
+          for attempt in {1..20}; do
+            if curl --fail --silent --show-error \
+              http://127.0.0.1:18080/ --output "$work/index.html"; then
+              break
+            fi
+            if [[ "$attempt" == 20 ]]; then
+              cat "$work/server.log"
+              exit 1
+            fi
+            sleep 1
+          done
+
+          grep -Eiq '<html([[:space:]>])' "$work/index.html"
+          echo "Homepage returned HTTP 200 and contains HTML."
