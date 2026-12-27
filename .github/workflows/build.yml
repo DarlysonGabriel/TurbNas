@@ -13,6 +13,8 @@ permissions:
 jobs:
   build-and-smoke-test:
     runs-on: ubuntu-latest
+    env:
+      FILEBROWSER_VERSION: "2.63.23"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,29 +33,66 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: 1.26.4
-          cache: true
+          cache: false
+
+      - name: Download File Browser source
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$RUNNER_TEMP/filebrowser-src"
+          archive="$RUNNER_TEMP/filebrowser.tar.gz"
+
+          mkdir -p "$source_dir"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://github.com/filebrowser/filebrowser/archive/refs/tags/v${FILEBROWSER_VERSION}.tar.gz" \
+            --output "$archive"
+          tar -xzf "$archive" -C "$source_dir" --strip-components=1
+
+          test -f "$source_dir/go.mod"
+          test -f "$source_dir/frontend/package.json"
+          test -f "$source_dir/frontend/assets.go"
 
       - name: Build frontend
-        working-directory: frontend
+        working-directory: ${{ runner.temp }}/filebrowser-src/frontend
+        shell: bash
         run: |
+          set -euo pipefail
+          export CI=1
+          export NODE_OPTIONS="--max-old-space-size=4096"
+
+          # Keep the same Vite version used by the Termux installer.
           pnpm pkg set 'devDependencies.vite=8.3.7'
-          pnpm install --no-frozen-lockfile
+          pnpm install --no-frozen-lockfile --network-concurrency=4 --child-concurrency=1
           pnpm run build
+
           test -s dist/index.html
+          echo "Frontend build completed."
 
       - name: Build backend with embedded frontend
-        run: go build -trimpath -o ./filebrowser .
+        working-directory: ${{ runner.temp }}/filebrowser-src
+        shell: bash
+        run: |
+          set -euo pipefail
+          go build -trimpath \
+            -ldflags="-s -w -X github.com/filebrowser/filebrowser/v2/version.Version=${FILEBROWSER_VERSION}" \
+            -o "$RUNNER_TEMP/filebrowser-src/filebrowser" .
+          test -x "$RUNNER_TEMP/filebrowser-src/filebrowser"
+          "$RUNNER_TEMP/filebrowser-src/filebrowser" version
 
       - name: Smoke test HTTP homepage
         shell: bash
         run: |
           set -euo pipefail
+          binary="$RUNNER_TEMP/filebrowser-src/filebrowser"
           work="$(mktemp -d)"
           mkdir -p "$work/root"
-          ./filebrowser -d "$work/filebrowser.db" config init
-          ./filebrowser -d "$work/filebrowser.db" config set \
-            --address 127.0.0.1 --port 18080 --root "$work/root"
-          ./filebrowser -d "$work/filebrowser.db" >"$work/server.log" 2>&1 &
+
+          "$binary" -d "$work/filebrowser.db" config init
+          "$binary" -d "$work/filebrowser.db" config set \
+            --address 127.0.0.1 --port 18080 --root "$work/root" \
+            --disableExec
+
+          "$binary" -d "$work/filebrowser.db" >"$work/server.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -rf "$work"' EXIT
 
