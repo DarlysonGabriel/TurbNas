@@ -29,7 +29,7 @@ O objetivo não é desmerecer ou substituir o projeto original. O fork existe pa
 | --- | --- | --- |
 | **Objetivo** | Transformar um Android com Termux em um servidor de arquivos pela rede. | Mantém o mesmo objetivo e amplia a experiência de uso e gerenciamento. |
 | **Instalação** | Script direto, com etapas simples e mensagens no terminal. | Instalador com identidade visual no terminal, etapas numeradas, validações e mensagens de erro. |
-| **Mecanismo de arquivos** | Instala o File Browser usando um binário Linux pré-compilado. | Compila o File Browser v2.63.23 para Android usando o Go, evitando instalar por engano um executável Linux incompatível com o Android. |
+| **Mecanismo de arquivos** | Instala o File Browser usando um binário Linux pré-compilado. | Compila o frontend com Node.js/pnpm e o backend com Go para Android, incorporando os arquivos web ao executável. |
 | **Interface web** | Interface padrão do File Browser. | Tema próprio inspirado no Finder do macOS, com logotipo, cores e visualização em grade como padrão. |
 | **Idioma e apresentação** | Configuração mais próxima dos padrões do File Browser. | Configura português, nome TurbNas, cor de destaque e identidade visual própria. |
 | **Controle do servidor** | O instalador inicia o servidor em primeiro plano; `Ctrl+C` encerra o processo. | Comando `turbnas` para iniciar, parar, reiniciar, consultar estado, exibir endereço e acompanhar logs. |
@@ -55,9 +55,9 @@ O núcleo da solução continua sendo o File Browser. A diferença é a camada c
 
 - Dispositivo Android com [Termux](https://f-droid.org/packages/com.termux/) instalado e atualizado.
 - Wi-Fi para acessar o servidor a partir de outros dispositivos.
-- Espaço livre para instalar o Go, baixar as dependências e compilar o File Browser.
+- Espaço livre para instalar Go, Node.js, npm e pnpm, baixar as dependências e compilar o File Browser.
 
-O instalador instala automaticamente as dependências necessárias, incluindo Go, Python, Wget, Tar e Coreutils. A compilação inicial pode levar alguns minutos e utilizar mais memória e armazenamento do que uma instalação baseada em um binário já pronto.
+O instalador instala automaticamente as dependências necessárias, incluindo Go, Node.js (24 ou superior), npm, pnpm, Python, Wget, Tar e Coreutils. A compilação inicial baixa o código-fonte e as dependências do frontend, gera os arquivos da interface e os incorpora ao executável Android. Esse processo pode levar vários minutos e utilizar mais memória e armazenamento do que uma instalação baseada em um binário já pronto. Os arquivos temporários de compilação são removidos ao final.
 
 Não é necessário root, depuração USB ou conectar o celular a um computador.
 
@@ -71,7 +71,7 @@ No Termux, execute:
     cd TurbNas
     bash install.sh
 
-O instalador solicitará acesso ao armazenamento, instalará as dependências, verificará a arquitetura Android, compilará o File Browser, configurará a conta administrativa e perguntará qual porta utilizar.
+O instalador solicitará acesso ao armazenamento, instalará as dependências, verificará a arquitetura Android, compilará a interface web e o backend do File Browser, configurará a conta administrativa e perguntará qual porta utilizar. Ao final, fará uma requisição HTTP local para confirmar que a página inicial está sendo servida corretamente.
 
 A porta padrão é **8080**. A senha precisa ter ao menos **12 caracteres** e não é exibida enquanto é digitada. Ao final, será mostrado um endereço local, por exemplo: http://192.168.1.50:8080.
 
@@ -101,6 +101,14 @@ Exemplos:
     turbnas logs
 
 O banco de dados, o arquivo de PID, a porta configurada, os logs e os arquivos de personalização ficam em **`~/.turbnas/`**. Encerrar a visualização dos logs com `Ctrl+C` não encerra o servidor; para pará-lo, use `turbnas stop`.
+
+## Compilação e verificação
+
+O instalador não utiliza o executável Go isoladamente. Ele baixa o código-fonte da versão fixada do File Browser, executa `pnpm install --frozen-lockfile` e `pnpm run build` dentro de `frontend/`, verifica a existência de `frontend/dist/index.html` e só então executa `go build` na raiz do projeto. O pacote `frontend` utiliza `go:embed` para incorporar os arquivos gerados ao binário.
+
+Depois de iniciar o servidor, o instalador consulta `http://127.0.0.1:<porta>/` e exige uma resposta HTTP 200 contendo HTML. Se a interface não responder, o instalador interrompe o serviço e mostra os registros recentes em vez de declarar a instalação concluída.
+
+O repositório também executa uma compilação automatizada e um teste HTTP da página inicial a cada atualização da branch `main`.
 
 ## Personalização
 
